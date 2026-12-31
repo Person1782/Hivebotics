@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f0f3f7">
+  <title>Equipment Placement Planner</title>
+  <link rel="stylesheet" href="facility.css">
+  <script defer src="planner.js"></script>
+  <script defer src="drawing.js"></script>
+  <script defer src="editor.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <!-- Lucide icons, license in Lucide-LICENSE.txt -->
+  <symbol viewBox="0 0 24 24" id="ui-plus"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-trash"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-chevron-down"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-circle-check"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-circle-x"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-sliders-horizontal"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-pause"><rect x="5" y="3" width="4" height="18" rx="1"/><rect x="15" y="3" width="4" height="18" rx="1"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-stop"><rect x="4" y="4" width="16" height="16" rx="2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-route"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-printer"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-move"><path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-play"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-square-dashed"><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-plan"><path d="M3 3h18v18H3zM10 3v9H3m7 0h4m3 0h4M10 18v3"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-switch"><path d="M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4"/></symbol>
+  <symbol viewBox="0 0 24 24" id="ui-replay"><path d="M4 12a8 8 0 1 0 2.35-5.65L4 8.7M4 3v6h6"/></symbol>
+</svg>
+<div id="screen">
+  <header>
+    <h1>Equipment Placement Planner</h1>
+    <div class="room-controls">
+      <label class="picker scene">
+        <select id="example" aria-label="Select room">
+          <option value="1">Crowded aisle</option>
+          <option value="0">Two obstacles</option>
+          <option value="2">Fixed waste bin</option>
+          <option value="3">Narrow stall</option>
+        </select><i data-i="chevron-down"></i>
+      </label>
+      <button id="new-room"><i data-i="plus"></i>New room</button>
+      <button id="configure" title="Edit room" aria-label="Edit room"><i data-i="sliders-horizontal"></i><span>Edit room</span></button>
+    </div>
+    <button id="guide" aria-label="Crew guide" disabled><i data-i="printer"></i><span>Crew guide</span></button>
+  </header>
+  <main>
+    <section class="studio" aria-label="Interactive floor plan">
+      <div class="toprow">
+        <div class="switch" role="group" aria-label="Equipment layout">
+          <button id="before" aria-pressed="true">Current</button>
+          <button id="after" aria-pressed="false" disabled>Parking plan</button>
+        </div>
+        <div class="viewtools">
+          <div class="viewbuttons" role="group" aria-label="Viewing angle">
+            <button id="model" aria-pressed="true" aria-label="3D view" title="Angled view">3D</button>
+            <button id="plan" aria-pressed="false" aria-label="Plan view" title="Top view">Plan</button>
+          </div>
+          <button id="restart" title="Reset room" aria-label="Reset room"><i data-i="replay"></i></button>
+        </div>
+      </div>
+      <div id="stage">
+        <svg id="floorplan" role="group" aria-label="Restroom floor plan. Select an item in the list and use the arrow keys on the map to move it." tabindex="0"></svg>
+      </div>
+      <div id="hint" role="status"></div>
+      <div class="bottomrow">
+        <div id="playback">
+          <button id="play"><i data-i="play"></i>Play route</button>
+          <button id="rewind" hidden aria-label="Reset route to entrance" title="Reset route to entrance"><i data-i="stop"></i></button>
+          <label class="picker">
+            <select id="target" aria-label="Route destination">
+            </select><i data-i="chevron-down"></i>
+          </label>
+        </div>
+        <div class="constraints">
+          <label class="reserve" title="Keep equipment away from the entrance and sink fronts"><input type="checkbox" id="reserve" checked><span></span>Keep striped areas clear</label>
+          <label class="picker tolerance" title="Allowed placement error">
+            <span>Tolerance</span>
+            <select id="margin" aria-label="Allowed placement error">
+              <option value="0">Exact</option><option value="5" selected>±5 cm</option><option value="10">±10 cm</option>
+            </select><i data-i="chevron-down"></i>
+          </label>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <section class="status" aria-live="polite" aria-atomic="true">
+        <h2 id="headline">Checking access…</h2>
+        <p id="story"></p>
+        <button id="apply" disabled>Finding a layout…</button>
+      </section>
+      <section class="advice">
+        <div class="section-title"><h2 id="actionLabel">Suggested moves</h2><span id="zoneLabel">Keep fixed</span></div>
+        <div id="equipment"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+<dialog id="builder" aria-labelledby="builder-title">
+  <div class="builder-head">
+    <h2 id="builder-title">New room</h2>
+    <input id="room-name" aria-label="Room name" maxlength="42" placeholder="Room name" autocomplete="off">
+    <div class="history">
+      <button id="undo" aria-label="Undo" title="Undo"><i data-i="replay"></i></button>
+      <button id="redo" aria-label="Redo" title="Redo"><i data-i="replay"></i></button>
+    </div>
+  </div>
+  <div class="build-content">
+    <section class="drawing-area" aria-label="Draw your room">
+      <div id="palette" role="group" aria-label="Add to room"></div>
+      <div class="blueprint">
+        <svg id="draft" tabindex="0" role="group" aria-label="Room drawing. Drag items to place them or use the arrow keys to move a selection."></svg>
+      </div>
+      <div class="draft-note"><span id="draft-help"></span><span>5 cm grid</span></div>
+    </section>
+    <section id="properties" aria-label="Layout settings">
+      <div class="section-title"><h3>Room size</h3><span>Centimeters</span></div>
+      <div class="fields">
+        <label>Width<input id="room-width" type="number" min="150" max="1000" step="5" required></label>
+        <label>Depth<input id="room-depth" type="number" min="150" max="1000" step="5" required></label>
+      </div>
+      <div class="entry-settings">
+        <div class="section-title"><h3>Entrance</h3>
+          <select id="door-wall" aria-label="Entrance wall"><option value="0">Bottom wall</option><option value="1">Left wall</option><option value="2">Top wall</option><option value="3">Right wall</option></select>
+        </div>
+        <div class="fields">
+          <label><span id="offset-label">From left</span><input id="door-offset" type="number" min="0" step="5" required></label>
+          <label>Opening<input id="door-width" type="number" min="60" step="5" required></label>
+        </div>
+      </div>
+      <div class="inspect">
+        <div class="section-title"><h3>Selection</h3><select id="objects" aria-label="Select an object"></select></div>
+        <p id="empty-selection">Add an item above or select one on the plan to edit it.</p>
+        <div id="item-details" hidden>
+          <div class="fields">
+            <label>From left<input id="obj-x" type="number" min="0" required></label>
+            <label>From top<input id="obj-y" type="number" min="0" required></label>
+            <label>Width<input id="obj-w" type="number" required></label>
+            <label>Depth<input id="obj-h" type="number" required></label>
+          </div>
+          <label id="approach">Access from<select id="obj-side"><option value="0">Bottom</option><option value="1">Left</option><option value="2">Top</option><option value="3">Right</option></select></label>
+          <label id="fix-item"><input type="checkbox" id="obj-locked">Keep fixed when planning</label>
+          <div class="item-tools">
+            <button id="rotate"><i data-i="replay"></i>Rotate</button>
+            <button id="remove"><i data-i="trash"></i>Remove</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="builder-foot">
+    <button id="delete-room" hidden title="Delete saved room" aria-label="Delete saved room"><i data-i="trash"></i></button>
+    <div id="builder-message" role="status"></div>
+    <button id="cancel-room">Cancel</button>
+    <button id="save-room">Save room</button>
+  </div>
+</dialog>
+
+<dialog id="sheet">
+  <div class="sheettools"><button id="print"><i data-i="printer"></i>Print / Save PDF</button><form method="dialog"><button aria-label="Close guide"><i data-i="x"></i></button></form></div>
+  <article id="paper"></article>
+</dialog>
+</body>
+</html>
